@@ -61,10 +61,17 @@ def test_discourse_ranges_index():
     assert "REV.2" in refs
 
 
-def test_paragraph_ranges_mat5_antithesis():
+def test_paragraph_ranges_mat5_antithesis_merged():
+    """除八福外，5 章其余列表体按散文段落合并（不逐节成段）。"""
     ranges = loader.paragraph_ranges("MAT", 5)
-    assert [21, 21] in ranges
-    assert [48, 48] in ranges
+    assert [21, 21] not in ranges
+    assert [21, 26] in ranges
+
+
+def test_paragraph_ranges_mat6_lord_prayer_merged():
+    ranges = loader.paragraph_ranges("MAT", 6)
+    assert [9, 9] not in ranges
+    assert [5, 15] in ranges
 
 
 def test_poetry_lines_index():

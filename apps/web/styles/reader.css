@@ -913,10 +913,6 @@ a.license-row-name:hover {
 .reader-poetry .verse-paragraph .verse-inline {
   display: block;
 }
-/* 列表/宣告体段内兜底（paragraphs 未拆时仍逐节换行） */
-.reader-discourse .verse-paragraph .verse-inline {
-  display: block;
-}
 /* 八福等逐节段：取消首行缩进（对齐精读版悬挂） */
 .reader-discourse .verse-paragraph .verse-discourse-line::before {
   content: none;

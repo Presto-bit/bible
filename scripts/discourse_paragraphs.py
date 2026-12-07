@@ -116,7 +116,6 @@ def _manual_entries() -> list[dict[str, Any]]:
     """人工标杆：P0–P2 核心章。"""
     return [
         {"ref": "MAT.5", "ranges": [[3, 12]], "mode": "verse_per_line", "kind": "beatitude"},
-        {"ref": "MAT.6", "ranges": [[9, 13]], "mode": "verse_per_line", "kind": "lord_prayer"},
         {"ref": "MAT.23", "ranges": [[13, 29]], "mode": "verse_per_line", "kind": "woe_pharisee"},
         {"ref": "LUK.6", "ranges": [[20, 26]], "mode": "verse_per_line", "kind": "beatitude_woe"},
         {"ref": "LUK.11", "ranges": [[2, 4]], "mode": "verse_per_line", "kind": "lord_prayer"},
@@ -141,7 +140,6 @@ def _manual_entries() -> list[dict[str, Any]]:
         {"ref": "1CH.1", "ranges": [[1, 54]], "mode": "semicolon_break", "kind": "genealogy"},
         {"ref": "NEH.7", "ranges": [[6, 73]], "mode": "semicolon_break", "kind": "genealogy"},
         {"ref": "NEH.12", "ranges": [[10, 26]], "mode": "semicolon_break", "kind": "genealogy"},
-        {"ref": "MAT.5", "ranges": [[21, 48]], "mode": "verse_per_line", "kind": "antithesis"},
         {
             "ref": "REV.2",
             "ranges": [[2, 6], [9, 10], [13, 16], [19, 28]],

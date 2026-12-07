@@ -13,17 +13,6 @@
       "kind": "beatitude"
     },
     {
-      "ref": "MAT.6",
-      "ranges": [
-        [
-          9,
-          13
-        ]
-      ],
-      "mode": "verse_per_line",
-      "kind": "lord_prayer"
-    },
-    {
       "ref": "MAT.23",
       "ranges": [
         [
@@ -239,17 +228,6 @@
       ],
       "mode": "semicolon_break",
       "kind": "genealogy"
-    },
-    {
-      "ref": "MAT.5",
-      "ranges": [
-        [
-          21,
-          48
-        ]
-      ],
-      "mode": "verse_per_line",
-      "kind": "antithesis"
     },
     {
       "ref": "REV.2",
