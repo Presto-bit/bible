@@ -17,6 +17,7 @@ class CatalogBookGrid extends StatelessWidget {
     this.englishUI = false,
     this.compactRadius = false,
     this.crossAxisCount = 4,
+    this.outlined = false,
   });
 
   final List<BibleBook> books;
@@ -30,35 +31,59 @@ class CatalogBookGrid extends StatelessWidget {
   /// 顶栏弹层 5 列；全屏目录默认 4 列。
   final int crossAxisCount;
 
+  /// 顶栏弹层：描边格子，对齐 PWA `.reader-loc-book-cell`。
+  final bool outlined;
+
   @override
   Widget build(BuildContext context) {
+    final radius = BorderRadius.circular(compactRadius ? 10 : 12);
     return GridView.builder(
       shrinkWrap: true,
       physics: const NeverScrollableScrollPhysics(),
       itemCount: books.length,
-      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: crossAxisCount,
-        mainAxisSpacing: 8,
-        crossAxisSpacing: 8,
-        childAspectRatio: crossAxisCount >= 5 ? 0.88 : 0.92,
-      ),
+      gridDelegate: outlined
+          ? SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: crossAxisCount,
+              mainAxisSpacing: 8,
+              crossAxisSpacing: 8,
+              mainAxisExtent: 52,
+            )
+          : SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: crossAxisCount,
+              mainAxisSpacing: 8,
+              crossAxisSpacing: 8,
+              childAspectRatio: crossAxisCount >= 5 ? 0.88 : 0.92,
+            ),
       itemBuilder: (_, i) {
         final b = books[i];
         final active = b.id == selectedId;
-        final radius = compactRadius ? 10.0 : 12.0;
+        final fill = outlined
+            ? (active ? AppColors.accentWash : AppColors.paper)
+            : (active ? AppColors.goldWash : AppColors.surfaceSunken);
         return Material(
-          color: active ? AppColors.goldWash : AppColors.surfaceSunken,
-          borderRadius: BorderRadius.circular(radius),
+          color: fill,
+          shape: RoundedRectangleBorder(
+            borderRadius: radius,
+            side: outlined
+                ? BorderSide(
+                    color: active ? AppColors.accent : AppColors.line,
+                  )
+                : BorderSide.none,
+          ),
           child: InkWell(
             onTap: () => onPick(b),
-            borderRadius: BorderRadius.circular(radius),
+            borderRadius: radius,
             child: Padding(
-              padding: const EdgeInsets.all(8),
+              padding: EdgeInsets.symmetric(
+                horizontal: 4,
+                vertical: outlined ? 6 : 8,
+              ),
               child: CatalogBookCellLabels(
                 bookId: b.id,
                 name: b.name,
                 englishUI: englishUI,
                 active: active,
+                abbrFontSize: outlined ? 17 : 18,
               ),
             ),
           ),
@@ -75,12 +100,14 @@ class CatalogBookCellLabels extends StatelessWidget {
     required this.name,
     this.englishUI = false,
     this.active = false,
+    this.abbrFontSize = 18,
   });
 
   final String bookId;
   final String name;
   final bool englishUI;
   final bool active;
+  final double abbrFontSize;
 
   @override
   Widget build(BuildContext context) {
@@ -95,8 +122,9 @@ class CatalogBookCellLabels extends StatelessWidget {
           overflow: TextOverflow.ellipsis,
           textAlign: TextAlign.center,
           style: TextStyle(
-            fontSize: 18,
+            fontSize: abbrFontSize,
             fontWeight: FontWeight.w700,
+            height: 1.1,
             color: active ? AppColors.accentDeep : AppColors.ink,
           ),
         ),

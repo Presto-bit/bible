@@ -403,10 +403,24 @@ class AnswerText extends StatelessWidget {
     );
   }
 
+  /// 只占第一行宽度，换行后的句子顶格。
+  List<InlineSpan> _withFirstLineIndent(List<InlineSpan> spans) {
+    return [
+      WidgetSpan(
+        alignment: PlaceholderAlignment.baseline,
+        baseline: TextBaseline.alphabetic,
+        child: SizedBox(width: fontSize * 2),
+      ),
+      ...spans,
+    ];
+  }
+
   Widget _bodyParagraph(String content, TextStyle base) {
     return Padding(
       padding: EdgeInsets.only(bottom: dense ? 6 : 10),
-      child: Text.rich(TextSpan(children: _inline(content, base))),
+      child: Text.rich(
+        TextSpan(children: _withFirstLineIndent(_inline(content, base))),
+      ),
     );
   }
 
@@ -423,7 +437,7 @@ class AnswerText extends StatelessWidget {
     return Container(
       width: double.infinity,
       margin: EdgeInsets.only(bottom: dense ? 8 : 10),
-      padding: EdgeInsets.fromLTRB(12, dense ? 8 : 10, 12, dense ? 8 : 10),
+      padding: EdgeInsets.only(top: dense ? 8 : 10, bottom: dense ? 8 : 10),
       decoration: BoxDecoration(
         color: isLead
             ? Color.alphaBlend(
@@ -433,7 +447,9 @@ class AnswerText extends StatelessWidget {
             : AppColors.surface,
         borderRadius: BorderRadius.circular(12),
       ),
-      child: Text.rich(TextSpan(children: _inline(content, bodyStyle))),
+      child: Text.rich(
+        TextSpan(children: _withFirstLineIndent(_inline(content, bodyStyle))),
+      ),
     );
   }
 

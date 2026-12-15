@@ -417,6 +417,20 @@ bool _isStructuredLine(String line) {
 
 final _fullSentenceEndRe = RegExp(r'[。！？][」』”’）)]*$');
 
+/// 去掉模型自带的段首空格，改由渲染做统一的首行缩进。
+String stripProseLeadingIndent(String text) {
+  var fence = false;
+  return text.split('\n').map((line) {
+    final trimmed = line.trim();
+    if (trimmed.startsWith('```')) {
+      fence = !fence;
+      return line;
+    }
+    if (fence || trimmed.isEmpty || _isStructuredLine(line)) return line;
+    return line.replaceFirst(RegExp(r'^[\t \u00a0\u3000]+'), '');
+  }).join('\n');
+}
+
 /// 将无 Markdown 结构的长段落按整句拆成最多 3 句一段，提升扫读性。
 String breakLongPlainBlocks(
   String text, {

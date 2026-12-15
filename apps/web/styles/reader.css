@@ -972,7 +972,39 @@ a.license-row-name:hover {
 }
 .seasonal-card {
   align-items: center;
+  gap: 4px;
+  width: 100%;
+  box-sizing: border-box;
+}
+.seasonal-card-open {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
   gap: 10px;
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.seasonal-card-close {
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  margin: 0;
+  padding: 0;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink-faint);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
 }
 /* 知识挑战卡 */
 /* 知识闯关关卡 */

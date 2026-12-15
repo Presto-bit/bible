@@ -83,7 +83,8 @@ String prepareAssistantMarkdown(String text, {required bool streaming}) {
   }
   raw = promoteSectionLabels(raw);
   raw = normalizeOrderedLists(raw);
-  return streaming ? raw : breakLongPlainBlocks(raw);
+  if (!streaming) raw = breakLongPlainBlocks(raw);
+  return stripProseLeadingIndent(raw);
 }
 
 /// 半屏解读折叠态：提取摘要/概览首句（兼容 Markdown 与旧【摘要】）。

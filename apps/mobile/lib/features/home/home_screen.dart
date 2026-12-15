@@ -650,57 +650,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         ),
                       ),
                     ),
-                  1 => Builder(
-                      builder: (context) {
-                        final events = currentSeasonalEvents();
-                        if (events.isEmpty) return const SizedBox.shrink();
-                        final ev = events.first;
-                        return Padding(
-                          padding: const EdgeInsets.only(top: 12),
-                          child: PaperCard(
-                            onTap: () {
-                              final path = ev.href.startsWith('/')
-                                  ? ev.href
-                                  : '/${ev.href}';
-                              if (!openH5IfAllowed(context, path)) {
-                                context.push(path);
-                              }
-                            },
-                            child: Row(
-                              children: [
-                                _Pill(ev.badge ?? '活动', active: true),
-                                const SizedBox(width: 10),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        ev.title,
-                                        style: const TextStyle(
-                                          fontWeight: FontWeight.w600,
-                                        ),
-                                      ),
-                                      Text(
-                                        ev.subtitle,
-                                        style: const TextStyle(
-                                          fontSize: 12,
-                                          color: AppColors.inkFaint,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                const Text(
-                                  '›',
-                                  style: TextStyle(color: AppColors.inkFaint),
-                                ),
-                              ],
-                            ),
-                          ),
-                        );
-                      },
-                    ),
+                  1 => const _SeasonalHomeBanner(),
                   2 => Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
@@ -2158,6 +2108,82 @@ class _HomeStaggerState extends State<_HomeStagger>
     return FadeTransition(
       opacity: _fade,
       child: SlideTransition(position: _slide, child: widget.child),
+    );
+  }
+}
+
+/// 节期横条：关闭后当天不再出现，次日若仍在节期内会再显示。
+class _SeasonalHomeBanner extends ConsumerStatefulWidget {
+  const _SeasonalHomeBanner();
+
+  @override
+  ConsumerState<_SeasonalHomeBanner> createState() =>
+      _SeasonalHomeBannerState();
+}
+
+class _SeasonalHomeBannerState extends ConsumerState<_SeasonalHomeBanner> {
+  String? _hiddenToken;
+
+  Future<void> _dismiss(String token) async {
+    await ref
+        .read(prefsProvider)
+        .setString(seasonalBannerDismissKey, token);
+    if (mounted) setState(() => _hiddenToken = token);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final events = currentSeasonalEvents();
+    if (events.isEmpty) return const SizedBox.shrink();
+    final ev = events.first;
+    final token = seasonalBannerDismissToken(ev.id);
+    final stored = ref.read(prefsProvider).getString(seasonalBannerDismissKey);
+    if (_hiddenToken == token || isSeasonalBannerDismissed(stored, ev.id)) {
+      return const SizedBox.shrink();
+    }
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: PaperCard(
+        onTap: () {
+          final path = ev.href.startsWith('/') ? ev.href : '/${ev.href}';
+          if (!openH5IfAllowed(context, path)) {
+            context.push(path);
+          }
+        },
+        child: Row(
+          children: [
+            _Pill(ev.badge ?? '活动', active: true),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    ev.title,
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  Text(
+                    ev.subtitle,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: AppColors.inkFaint,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const Text('›', style: TextStyle(color: AppColors.inkFaint)),
+            IconButton(
+              tooltip: '关闭',
+              visualDensity: VisualDensity.compact,
+              padding: EdgeInsets.zero,
+              constraints: const BoxConstraints(minWidth: 32, minHeight: 32),
+              onPressed: () => _dismiss(token),
+              icon: const Icon(Icons.close, size: 18, color: AppColors.inkFaint),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

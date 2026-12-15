@@ -1,6 +1,8 @@
 /// 经卷 · 章节选择：对齐 PWA ReaderLocPopover（锚点弹层 + 卷/章 Tab）。
 library;
 
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../core/theme.dart';
@@ -8,7 +10,6 @@ import '../plans/plan_navigation.dart';
 import '../plans/plan_steps.dart';
 import 'catalog_book_grid.dart';
 import 'models.dart';
-import 'bible_book_names.dart';
 
 Future<({BibleBook book, int chapter})?> showReaderLocPopover(
   BuildContext context, {
@@ -35,7 +36,7 @@ Future<({BibleBook book, int chapter})?> showReaderLocPopover(
     context: context,
     barrierLabel: '选择经卷与章节',
     barrierDismissible: true,
-    barrierColor: Colors.black.withValues(alpha: 0.18),
+    barrierColor: Colors.transparent,
     transitionDuration: const Duration(milliseconds: 160),
     pageBuilder: (ctx, anim, _) {
       return Stack(
@@ -55,7 +56,6 @@ Future<({BibleBook book, int chapter})?> showReaderLocPopover(
                   planSteps: planSteps,
                   englishUI: englishUI,
                   onPick: (b, ch) => Navigator.pop(ctx, (book: b, chapter: ch)),
-                  onClose: () => Navigator.pop(ctx),
                 ),
               ),
             ),
@@ -74,7 +74,6 @@ class _ReaderLocPanel extends StatefulWidget {
     this.planSteps,
     this.englishUI = false,
     required this.onPick,
-    required this.onClose,
   });
 
   final List<BibleBook> books;
@@ -83,7 +82,6 @@ class _ReaderLocPanel extends StatefulWidget {
   final List<PlanStep>? planSteps;
   final bool englishUI;
   final void Function(BibleBook book, int chapter) onPick;
-  final VoidCallback onClose;
 
   @override
   State<_ReaderLocPanel> createState() => _ReaderLocPanelState();
@@ -166,19 +164,19 @@ class _ReaderLocPanelState extends State<_ReaderLocPanel> {
         visible.where((b) => !b.isOldTestament).toList(growable: false);
     final allowed = _allowedChapters;
     final mediaH = MediaQuery.sizeOf(context).height;
-    final maxH = mediaH * 0.624;
+    final maxH = math.min(mediaH * 0.62, 504.0);
 
     return Container(
       constraints: BoxConstraints(maxHeight: maxH),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(16),
         border: Border.all(color: AppColors.line),
         boxShadow: [
           BoxShadow(
             color: Colors.black.withValues(alpha: 0.14),
-            blurRadius: 24,
-            offset: const Offset(0, 10),
+            blurRadius: 36,
+            offset: const Offset(0, 12),
           ),
         ],
       ),
@@ -187,40 +185,35 @@ class _ReaderLocPanelState extends State<_ReaderLocPanel> {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(14, 12, 8, 4),
+            padding: const EdgeInsets.fromLTRB(14, 12, 14, 0),
             child: Row(
+              crossAxisAlignment: CrossAxisAlignment.baseline,
+              textBaseline: TextBaseline.alphabetic,
               children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        _selectedBook.name,
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w700,
-                          fontSize: 15,
-                        ),
-                      ),
-                      Text(
-                        _tab == 'chapters'
-                            ? (_selectedBook.id == widget.currentBook.id
-                                ? (widget.englishUI
-                                    ? 'Chapter ${widget.currentChapter}'
-                                    : '第 ${widget.currentChapter} 章')
-                                : (widget.englishUI ? 'Chapter' : '选章'))
-                            : (widget.englishUI ? 'Book' : '选卷'),
-                        style: const TextStyle(
-                          fontSize: 12,
-                          color: AppColors.inkFaint,
-                        ),
-                      ),
-                    ],
+                Flexible(
+                  child: Text(
+                    _selectedBook.name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 14,
+                    ),
                   ),
                 ),
-                IconButton(
-                  visualDensity: VisualDensity.compact,
-                  onPressed: widget.onClose,
-                  icon: const Icon(Icons.close, size: 18),
+                const SizedBox(width: 8),
+                Text(
+                  _tab == 'chapters'
+                      ? (_selectedBook.id == widget.currentBook.id
+                          ? (widget.englishUI
+                              ? 'Chapter ${widget.currentChapter}'
+                              : '第 ${widget.currentChapter} 章')
+                          : (widget.englishUI ? 'Chapter' : '选章'))
+                      : (widget.englishUI ? 'Book' : '选卷'),
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: AppColors.inkFaint,
+                  ),
                 ),
               ],
             ),
@@ -273,12 +266,12 @@ class _ReaderLocPanelState extends State<_ReaderLocPanel> {
           Flexible(
             child: _tab == 'chapters'
                 ? GridView.builder(
-                    padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                    padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
                     gridDelegate:
                         const SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: 5,
-                      mainAxisSpacing: 8,
-                      crossAxisSpacing: 8,
+                      crossAxisCount: 6,
+                      mainAxisSpacing: 6,
+                      crossAxisSpacing: 6,
                     ),
                     itemCount: _selectedBook.chapterCount,
                     itemBuilder: (_, i) {
@@ -290,9 +283,16 @@ class _ReaderLocPanelState extends State<_ReaderLocPanel> {
                               n == widget.currentChapter;
                       return Material(
                         color: isCurrent
-                            ? AppColors.accentDeep
-                            : AppColors.surfaceSunken,
-                        borderRadius: BorderRadius.circular(10),
+                            ? AppColors.accentWash
+                            : AppColors.surface,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                          side: BorderSide(
+                            color: isCurrent
+                                ? AppColors.accentDeep
+                                : AppColors.line,
+                          ),
+                        ),
                         child: InkWell(
                           onTap: disabled ? null : () => _tryPickChapter(n),
                           borderRadius: BorderRadius.circular(10),
@@ -302,10 +302,12 @@ class _ReaderLocPanelState extends State<_ReaderLocPanel> {
                               child: Text(
                                 '$n',
                                 style: TextStyle(
-                                  fontSize: 15,
-                                  fontWeight: FontWeight.w600,
+                                  fontSize: 14,
+                                  fontWeight: isCurrent
+                                      ? FontWeight.w700
+                                      : FontWeight.w500,
                                   color: isCurrent
-                                      ? Colors.white
+                                      ? AppColors.accentDeep
                                       : AppColors.ink,
                                 ),
                               ),
@@ -316,7 +318,7 @@ class _ReaderLocPanelState extends State<_ReaderLocPanel> {
                     },
                   )
                 : ListView(
-                    padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+                    padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
                     children: [
                       if (ot.isNotEmpty) ...[
                         _GroupLabel(widget.englishUI ? 'Old Testament' : '旧约'),
@@ -327,6 +329,7 @@ class _ReaderLocPanelState extends State<_ReaderLocPanel> {
                           englishUI: widget.englishUI,
                           compactRadius: true,
                           crossAxisCount: 5,
+                          outlined: true,
                         ),
                       ],
                       if (nt.isNotEmpty) ...[
@@ -339,6 +342,7 @@ class _ReaderLocPanelState extends State<_ReaderLocPanel> {
                           englishUI: widget.englishUI,
                           compactRadius: true,
                           crossAxisCount: 5,
+                          outlined: true,
                         ),
                       ],
                     ],

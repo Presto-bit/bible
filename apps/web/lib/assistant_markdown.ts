@@ -153,6 +153,23 @@ function breakLongPlainBlocks(text: string, maxSentences = 3, minBreakLen = 80):
   return out.join('\n');
 }
 
+/** 去掉模型自带的段首空格，改由样式做统一的首行缩进。 */
+function stripProseLeadingIndent(text: string): string {
+  let fence = false;
+  return text
+    .split('\n')
+    .map((line) => {
+      const trimmed = line.trim();
+      if (trimmed.startsWith('```')) {
+        fence = !fence;
+        return line;
+      }
+      if (fence || !trimmed || isStructuredLine(line)) return line;
+      return line.replace(/^[\t \u00a0\u3000]+/, '');
+    })
+    .join('\n');
+}
+
 export function prepareAssistantMarkdown(text: string, streaming: boolean): string {
   let raw = streaming ? streamingSafeBody(text) : bodyText(text);
   if (streaming) {
@@ -164,6 +181,7 @@ export function prepareAssistantMarkdown(text: string, streaming: boolean): stri
   if (!streaming) {
     raw = breakLongPlainBlocks(raw);
   }
+  raw = stripProseLeadingIndent(raw);
   return linkifyCitations(raw);
 }
 

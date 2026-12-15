@@ -25,7 +25,7 @@ import { verseDayForDate } from '@/lib/daily_clock';
 import WallpaperBg from '@/components/home/WallpaperBg';
 import { writeLocalDailyVerseLike, readLocalDailyVerseLike } from '@/lib/daily_verse_engagement';
 import { navigateToAssistant } from '@/lib/assistant_prefill';
-import { currentSeasonalEvents } from '@/lib/gamification';
+import { currentSeasonalEvents, dismissSeasonalBanner, isSeasonalBannerDismissed } from '@/lib/gamification';
 import { getActivePlan, getPlanDay } from '@/lib/plan_progress';
 import { prayerTodayHref, activePlanTodayHrefSync } from '@/lib/plan_today_href';
 import { buildPlanReadingMeta, readerHref, resumeStepIndex } from '@/lib/plan_reading';
@@ -384,6 +384,12 @@ export default function HomePageClient({ paneActive = true }: { paneActive?: boo
   const [summaryFlash, setSummaryFlash] = useState(false);
   const { activeTab } = useTabKeepAlive();
   const seasonal = currentSeasonalEvents();
+  const seasonalId = seasonal[0]?.id ?? '';
+  const [seasonalDismissedId, setSeasonalDismissedId] = useState<string | null>(null);
+  useEffect(() => {
+    if (!seasonalId) return;
+    if (isSeasonalBannerDismissed(seasonalId)) setSeasonalDismissedId(seasonalId);
+  }, [seasonalId]);
   const homeAwake = paneActive && (activeTab == null || activeTab === 'home');
   const reducedMotion = usePrefersReducedMotion();
 
@@ -396,7 +402,8 @@ export default function HomePageClient({ paneActive = true }: { paneActive?: boo
   const hideSeasonalForCampaign = Boolean(
     todayPanel?.activity?.id?.startsWith('campaign-'),
   );
-  const hasSeasonal = Boolean(seasonal[0] && !hideSeasonalForCampaign);
+  const seasonalDismissed = Boolean(seasonalId && seasonalDismissedId === seasonalId);
+  const hasSeasonal = Boolean(seasonal[0] && !hideSeasonalForCampaign && !seasonalDismissed);
   const homeStagger = {
     seasonal: hasSeasonal ? 0 : -1,
     hero: hasSeasonal ? 1 : 0,
@@ -1093,9 +1100,8 @@ export default function HomePageClient({ paneActive = true }: { paneActive?: boo
         </div>
       </header>
 
-      {seasonal[0] && !hideSeasonalForCampaign ? (
-        <button
-          type="button"
+      {seasonal[0] && !hideSeasonalForCampaign && !seasonalDismissed ? (
+        <div
           className={[
             'card row-card home-list-row home-list-row-wrap seasonal-card seasonal-card-pulse',
             staggerEnter ? 'home-stagger-item' : '',
@@ -1107,15 +1113,33 @@ export default function HomePageClient({ paneActive = true }: { paneActive?: boo
               ? ({ '--stagger-i': homeStagger.seasonal } as CSSProperties)
               : undefined
           }
-          onClick={() => go(seasonal[0].href)}
         >
-          <span className="pill pill-active">{seasonal[0].badge}</span>
-          <span className="home-list-main">
-            <strong>{seasonal[0].title}</strong>
-            <span className="muted home-list-sub">{seasonal[0].subtitle}</span>
-          </span>
-          <span className="muted home-list-chevron">›</span>
-        </button>
+          <button
+            type="button"
+            className="seasonal-card-open"
+            onClick={() => go(seasonal[0].href)}
+          >
+            <span className="pill pill-active">{seasonal[0].badge}</span>
+            <span className="home-list-main">
+              <strong>{seasonal[0].title}</strong>
+              <span className="muted home-list-sub">{seasonal[0].subtitle}</span>
+            </span>
+            <span className="muted home-list-chevron">›</span>
+          </button>
+          <button
+            type="button"
+            className="seasonal-card-close"
+            aria-label="关闭今天的节日提醒"
+            onClick={() => {
+              dismissSeasonalBanner(seasonal[0].id);
+              setSeasonalDismissedId(seasonal[0].id);
+            }}
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
+              <path d="M6 6l12 12M18 6L6 18" />
+            </svg>
+          </button>
+        </div>
       ) : null}
 
       {showHomeSkeleton ? <HomeSkeleton /> : null}

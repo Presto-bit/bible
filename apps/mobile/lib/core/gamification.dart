@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../features/bible/bible_repository.dart';
 import '../features/bible/reading_repository.dart';
 import 'api_client.dart';
+import 'home_greeting.dart';
 import 'user_storage.dart';
 
 export 'badge_eval.dart' show BadgeDef, profilePreviewBadges;
@@ -207,30 +208,62 @@ void markAiQuizWin(SharedPreferences prefs, String id) {
   userPrefSetString(prefs, _aiQuizKey, jsonEncode(raw));
 }
 
-List<SeasonalEvent> currentSeasonalEvents() {
-  final m = DateTime.now().month;
+/// 与 PWA `currentSeasonalEvents` 同一短窗：圣诞 12/24–26、感恩 9/1–7、复活周。
+/// 不再整段 12–1 月、3–4 月常驻（那条横条没有关闭入口）。
+List<SeasonalEvent> currentSeasonalEvents([DateTime? now]) {
+  final d = now ?? DateTime.now();
   final events = <SeasonalEvent>[];
-  if (m == 12 || m == 1) {
+  if (d.month == 12 && d.day >= 24 && d.day <= 26) {
     events.add(SeasonalEvent(
-      id: 'advent',
-      title: '圣诞季 · 道成肉身',
-      subtitle: '12月–1月专题读经',
+      id: 'christmas',
+      title: '圣诞 · 道成肉身',
+      subtitle: '读马太福音的降生叙事',
       theme: '降生',
       href: '/reader?book=MAT&chapter=2',
       badge: '圣诞',
     ));
   }
-  if (m >= 3 && m <= 4) {
+  if (d.month == 9 && d.day <= 7) {
+    events.add(SeasonalEvent(
+      id: 'autumn',
+      title: '秋收感恩',
+      subtitle: '数算恩典专题',
+      theme: '感恩',
+      href: '/reader?book=PSA&chapter=100',
+      badge: '感恩',
+    ));
+  }
+  final easter = westernEasterSunday(d.year);
+  final start = DateTime(easter.year, easter.month, easter.day)
+      .subtract(const Duration(days: 2));
+  final end = DateTime(easter.year, easter.month, easter.day)
+      .add(const Duration(days: 1));
+  final day = DateTime(d.year, d.month, d.day);
+  if (!day.isBefore(start) && !day.isAfter(end)) {
     events.add(SeasonalEvent(
       id: 'easter',
       title: '复活节 · 胜过死亡',
-      subtitle: '受难周与复活专题',
+      subtitle: '受难与复活专题',
       theme: '复活',
       href: '/reader?book=MRK&chapter=16',
       badge: '复活节',
     ));
   }
   return events;
+}
+
+const seasonalBannerDismissKey = 'seasonal_banner_dismiss_day';
+
+/// `YYYY-MM-DD:eventId`。只压住当天这一条。
+String seasonalBannerDismissToken(String id, [DateTime? now]) {
+  final d = now ?? DateTime.now();
+  final m = d.month.toString().padLeft(2, '0');
+  final day = d.day.toString().padLeft(2, '0');
+  return '${d.year}-$m-$day:$id';
+}
+
+bool isSeasonalBannerDismissed(String? stored, String id, [DateTime? now]) {
+  return stored == seasonalBannerDismissToken(id, now);
 }
 
 const _pendingBookKey = 'presto_pending_book_challenge';

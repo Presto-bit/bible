@@ -817,7 +817,7 @@ def list_devices(user_code: str = Depends(_require_user_code)) -> dict:
 
 
 def _device_label(fp: str) -> str:
-    if fp.startswith("hw-a-"):
+    if fp.startswith("hw-a-") or fp.startswith("andr-"):
         return "Android 设备"
     if fp.startswith("hw-i-"):
         return "iPhone / iPad"

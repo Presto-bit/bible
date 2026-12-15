@@ -243,6 +243,30 @@ export function currentSeasonalEvents(now = new Date()): SeasonalEvent[] {
   return events;
 }
 
+const SEASONAL_BANNER_DISMISS_KEY = 'seasonal_banner_dismiss_day';
+
+/** `YYYY-MM-DD:eventId`。只压住当天这一条。 */
+export function seasonalBannerDismissToken(id: string, now = new Date()): string {
+  return `${ymdKey(now)}:${id}`;
+}
+
+export function isSeasonalBannerDismissed(id: string, now = new Date()): boolean {
+  if (typeof window === 'undefined') return false;
+  try {
+    return localStorage.getItem(SEASONAL_BANNER_DISMISS_KEY) === seasonalBannerDismissToken(id, now);
+  } catch {
+    return false;
+  }
+}
+
+export function dismissSeasonalBanner(id: string, now = new Date()): void {
+  try {
+    localStorage.setItem(SEASONAL_BANNER_DISMISS_KEY, seasonalBannerDismissToken(id, now));
+  } catch {
+    /* 隐私模式忽略 */
+  }
+}
+
 /** 今日是否已读经（用于火焰展示）。 */
 export function readToday(): boolean {
   return (dailyMinutes()[ymd(new Date())] || 0) > 0 || readingStreak() > 0;
