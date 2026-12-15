@@ -71,6 +71,7 @@ const TABS = [
 ];
 
 const SECONDARY_PREFIXES = [
+  '/16',
   '/challenge',
   '/notes',
   '/plans',
