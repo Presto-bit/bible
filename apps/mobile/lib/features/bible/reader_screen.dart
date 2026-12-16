@@ -702,6 +702,12 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
                         _hasSelection = false;
                       });
                     },
+                    onOpenLocCatalog: (anchorKey, {initialTab = 'chapters'}) =>
+                        _pickBookChapter(
+                          context,
+                          anchorKey: anchorKey,
+                          initialTab: initialTab,
+                        ),
                     onEnableParallel: (id) {
                       final prefs = ref.read(prefsProvider);
                       setState(() {
@@ -1314,7 +1320,11 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
     });
   }
 
-  Future<void> _pickBookChapter(BuildContext context) async {
+  Future<void> _pickBookChapter(
+    BuildContext context, {
+    GlobalKey? anchorKey,
+    String initialTab = 'chapters',
+  }) async {
     final books =
         ref.read(catalogBooksProvider(_mainVersionId)).value ??
         ref.read(booksProvider).value;
@@ -1327,12 +1337,13 @@ class _ReaderScreenState extends ConsumerState<ReaderScreen>
     // 对齐 PWA：读经中点卷章用锚点弹层；无书卷时仍走全屏目录。
     final picked = await showReaderLocPopover(
       context,
-      anchorKey: _locKey,
+      anchorKey: anchorKey ?? _locKey,
       books: books,
       currentBook: displayBook,
       currentChapter: _chapter,
       planSteps: _planMeta?.steps,
       englishUI: isEnglishBibleVersion(_mainVersionId),
+      initialTab: initialTab,
     );
     if (picked == null || !mounted) return;
     setState(() {

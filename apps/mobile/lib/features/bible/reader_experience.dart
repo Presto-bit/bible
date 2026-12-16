@@ -256,7 +256,14 @@ class ReaderChapterBody extends ConsumerStatefulWidget {
     this.flashVerse,
     this.onFlashConsumed,
     this.feedHint,
+    this.onOpenLocCatalog,
   });
+
+  /// 正文章题点按：与顶栏相同的卷/章目录（锚点弹层）。
+  final Future<void> Function(
+    GlobalKey anchorKey, {
+    String initialTab,
+  })? onOpenLocCatalog;
 
   final BibleBook book;
   final int chapter;
@@ -320,6 +327,7 @@ class ReaderChapterBodyState extends ConsumerState<ReaderChapterBody>
   final _focusBarTopN = ValueNotifier<double?>(null);
   final _focusBarLeftN = ValueNotifier<double?>(null);
   final _focusBarKey = GlobalKey();
+  final _contentLocKey = GlobalKey();
   bool _resumeScheduled = false;
   bool _planDayFinishScheduled = false;
   bool _navFromSwipe = false;
@@ -3008,10 +3016,17 @@ class ReaderChapterBodyState extends ConsumerState<ReaderChapterBody>
   }) {
     final name = bookName ?? widget.book.name;
     final ch = chapter ?? widget.chapter;
+    void openCatalog(String tab) {
+      final open = widget.onOpenLocCatalog;
+      if (open == null) return;
+      widget.onInteract();
+      open(_contentLocKey, initialTab: tab);
+    }
+
     return Row(
       children: [
         GestureDetector(
-          onTap: () => _showChapterSummary(initialTab: 'book'),
+          onTap: () => openCatalog('books'),
           child: Text(
             name,
             style: TextStyle(
@@ -3023,7 +3038,7 @@ class ReaderChapterBodyState extends ConsumerState<ReaderChapterBody>
         ),
         const SizedBox(width: 10),
         GestureDetector(
-          onTap: () => _showChapterSummary(initialTab: 'chapter'),
+          onTap: () => openCatalog('chapters'),
           child: Text(
             _englishUI ? 'Chapter $ch' : '第 $ch 章',
             style: TextStyle(
@@ -3062,10 +3077,13 @@ class ReaderChapterBodyState extends ConsumerState<ReaderChapterBody>
                 kReaderContentPadH,
                 10,
               ),
-              child: _chapterLocTitle(
-                theme,
-                bookName: bookName,
-                chapter: chapter,
+              child: KeyedSubtree(
+                key: _contentLocKey,
+                child: _chapterLocTitle(
+                  theme,
+                  bookName: bookName,
+                  chapter: chapter,
+                ),
               ),
             ),
           ),

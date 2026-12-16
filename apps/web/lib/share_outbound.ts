@@ -4,7 +4,42 @@ import {
   hasAndroidShellShare,
   shareViaAndroidShell,
 } from './android_shell_bridge';
-import { isPeiaiAndroidShell } from './pwa_platform';
+import { isIOS, isPeiaiAndroidShell } from './pwa_platform';
+
+/** Safari PWA / 粗指针：Async Clipboard 常失败，textarea + execCommand 更稳。 */
+function copyViaHiddenTextarea(text: string): boolean {
+  if (typeof document === 'undefined') return false;
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.left = '0';
+    ta.style.top = '0';
+    ta.style.opacity = '0';
+    ta.style.pointerEvents = 'none';
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    ta.setSelectionRange(0, text.length);
+    const ok = document.execCommand('copy');
+    document.body.removeChild(ta);
+    return ok;
+  } catch {
+    return false;
+  }
+}
+
+function preferLegacyClipboardCopy(): boolean {
+  if (typeof window === 'undefined') return false;
+  if (isIOS()) return true;
+  return (
+    window.matchMedia('(display-mode: standalone)').matches
+    || window.matchMedia('(display-mode: fullscreen)').matches
+    || window.matchMedia('(display-mode: minimal-ui)').matches
+    || window.matchMedia('(pointer: coarse)').matches
+  );
+}
 
 export type ShareOutboundResult =
   | 'shared'
@@ -27,11 +62,14 @@ export function isShareAbortError(err: unknown): boolean {
 }
 
 export async function copyText(text: string): Promise<boolean> {
+  const t = text.trim();
+  if (!t) return false;
+  if (preferLegacyClipboardCopy() && copyViaHiddenTextarea(t)) return true;
   try {
-    await navigator.clipboard.writeText(text);
+    await navigator.clipboard.writeText(t);
     return true;
   } catch {
-    return false;
+    return copyViaHiddenTextarea(t);
   }
 }
 

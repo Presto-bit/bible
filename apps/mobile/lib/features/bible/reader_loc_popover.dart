@@ -19,6 +19,7 @@ Future<({BibleBook book, int chapter})?> showReaderLocPopover(
   required int currentChapter,
   List<PlanStep>? planSteps,
   bool englishUI = false,
+  String initialTab = 'chapters',
 }) async {
   final box = anchorKey.currentContext?.findRenderObject() as RenderBox?;
   if (box == null || !box.hasSize) return null;
@@ -55,6 +56,7 @@ Future<({BibleBook book, int chapter})?> showReaderLocPopover(
                   currentChapter: currentChapter,
                   planSteps: planSteps,
                   englishUI: englishUI,
+                  initialTab: initialTab,
                   onPick: (b, ch) => Navigator.pop(ctx, (book: b, chapter: ch)),
                 ),
               ),
@@ -73,6 +75,7 @@ class _ReaderLocPanel extends StatefulWidget {
     required this.currentChapter,
     this.planSteps,
     this.englishUI = false,
+    this.initialTab = 'chapters',
     required this.onPick,
   });
 
@@ -81,6 +84,7 @@ class _ReaderLocPanel extends StatefulWidget {
   final int currentChapter;
   final List<PlanStep>? planSteps;
   final bool englishUI;
+  final String initialTab;
   final void Function(BibleBook book, int chapter) onPick;
 
   @override
@@ -95,7 +99,7 @@ class _ReaderLocPanelState extends State<_ReaderLocPanel> {
   @override
   void initState() {
     super.initState();
-    _tab = 'chapters';
+    _tab = widget.initialTab == 'books' ? 'books' : 'chapters';
     _selectedBookId = widget.currentBook.id;
   }
 

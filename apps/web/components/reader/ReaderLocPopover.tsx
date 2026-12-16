@@ -19,6 +19,8 @@ type Props = {
   bookAbbr: (name: string, bookId?: string) => string;
   englishUI?: boolean;
   planSteps?: PlanStep[];
+  /** 打开时默认 Tab（正文书名 → books，章号 → chapters） */
+  initialTab?: LocTab;
   onPickChapter: (book: BibleBook, chapter: number) => void;
   onClose: () => void;
 };
@@ -32,6 +34,7 @@ export function ReaderLocPopover({
   bookAbbr,
   englishUI = false,
   planSteps,
+  initialTab = 'chapters',
   onPickChapter,
   onClose,
 }: Props) {
@@ -47,10 +50,10 @@ export function ReaderLocPopover({
 
   useEffect(() => {
     if (!open) return;
-    setTab('chapters');
+    setTab(initialTab);
     setSelectedBookId(book.id);
     setPickWarn(null);
-  }, [open, book.id]);
+  }, [open, book.id, initialTab]);
 
   const selectedBook = books.find((b) => b.id === selectedBookId) ?? book;
 

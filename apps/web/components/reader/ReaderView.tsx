@@ -168,6 +168,7 @@ import {
 import { clearReaderChrome, unlockReaderSurface } from '@/lib/reader_chrome';
 import { markRouteNavigation } from '@/lib/pwa_tab_nav';
 import { softRecoverShellTouch } from '@/lib/sheet_overlay';
+import { copyText } from '@/lib/share_outbound';
 import { shellTapProps } from '@/lib/shell_tap';
 import { scheduleTabChrome } from '@/lib/tab_chrome';
 import {
@@ -387,7 +388,10 @@ export default function ReaderView({
   const lastNavFromSwipeRef = useRef(false);
   const guidePrevLocRef = useRef<{ bookId: string; chapter: number } | null>(null);
   const [locPopoverOpen, setLocPopoverOpen] = useState(false);
+  const [locPopoverAnchor, setLocPopoverAnchor] = useState<'topbar' | 'content'>('topbar');
+  const [locInitialTab, setLocInitialTab] = useState<'chapters' | 'books'>('chapters');
   const locBtnRef = useRef<HTMLButtonElement>(null);
+  const contentLocRef = useRef<HTMLDivElement>(null);
   const [highlightMap, setHighlightMap] = useState<ReturnType<typeof getHighlightMap>>({});
   const [thoughtHub, setThoughtHub] = useState<null | {
     ref: string;
@@ -2787,6 +2791,13 @@ export default function ReaderView({
     );
   };
 
+  const openLocFromContent = (tab: 'chapters' | 'books') => {
+    setChromeHidden(false);
+    setLocPopoverAnchor('content');
+    setLocInitialTab(tab);
+    setLocPopoverOpen(true);
+  };
+
   const renderChapterHead = () => (
     <div
       className="reader-chapter-head"
@@ -2797,9 +2808,31 @@ export default function ReaderView({
       }}
       title="双击回到本章第一节"
     >
-      <span className="reader-chapter-title">
-        {displayBook.name} · {englishUI ? `Chapter ${chapter}` : `第 ${chapter} 章`}
-      </span>
+      <div className="reader-chapter-title" ref={contentLocRef}>
+        <button
+          type="button"
+          className="reader-chapter-loc-tap"
+          aria-haspopup="dialog"
+          {...shellTapProps({
+            preventDefault: true,
+            onTap: () => openLocFromContent('books'),
+          })}
+        >
+          {displayBook.name}
+        </button>
+        <span aria-hidden> · </span>
+        <button
+          type="button"
+          className="reader-chapter-loc-tap"
+          aria-haspopup="dialog"
+          {...shellTapProps({
+            preventDefault: true,
+            onTap: () => openLocFromContent('chapters'),
+          })}
+        >
+          {englishUI ? `Chapter ${chapter}` : `第 ${chapter} 章`}
+        </button>
+      </div>
       {guideTipVisible ? (
         <ChapterGuideTip
           bookName={displayBook.name}
@@ -3063,6 +3096,8 @@ export default function ReaderView({
                 preventDefault: true,
                 onTap: () => {
                   setChromeHidden(false);
+                  setLocPopoverAnchor('topbar');
+                  setLocInitialTab('chapters');
                   setLocPopoverOpen((v) => !v);
                 },
               })}
@@ -3351,14 +3386,26 @@ export default function ReaderView({
               type="button"
               className="vsb-icon-btn"
               {...shellTapProps({
+                phase: 'up',
                 onTap: () => {
                   setMarkPaletteOpen(false);
-                  const text = `${effRefLabel} ${effSelectionText}`;
-                  const done = () => {
-                    finishToolbarAction();
-                    flashToast(englishUI ? 'Copied' : '已复制');
-                  };
-                  void navigator.clipboard.writeText(text).then(done, done);
+                  const text = `${effRefLabel} ${effSelectionText}`.trim();
+                  if (!text) {
+                    flashToast(englishUI ? 'Verse still loading' : '经文加载中');
+                    return;
+                  }
+                  void copyText(text).then((ok) => {
+                    if (ok) {
+                      finishToolbarAction();
+                      flashToast(englishUI ? 'Copied' : '已复制');
+                      return;
+                    }
+                    flashToast(
+                      englishUI
+                        ? 'Copy failed — select text and copy manually'
+                        : '复制失败，请长按选中文本手动复制',
+                    );
+                  });
                 },
               })}
             >
@@ -3626,13 +3673,14 @@ export default function ReaderView({
       {locPopoverOpen && (
         <ReaderLocPopover
           open={locPopoverOpen}
-          anchorRef={locBtnRef}
+          anchorRef={locPopoverAnchor === 'content' ? contentLocRef : locBtnRef}
           books={localizedBooks}
           book={displayBook}
           chapter={chapter}
           bookAbbr={bookAbbr}
           englishUI={englishUI}
           planSteps={planMeta?.steps}
+          initialTab={locInitialTab}
           onPickChapter={onNavigate}
           onClose={() => setLocPopoverOpen(false)}
         />
