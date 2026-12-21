@@ -1,0 +1,12 @@
+{
+  "schema": "nativity_hero@3",
+  "calendar": "Beijing 12-21 .. 12-25",
+  "size": "1280x960",
+  "items": [
+    { "file": "nativity-01.jpg", "date": "12-21", "note": "应许·星与远山" },
+    { "file": "nativity-02.jpg", "date": "12-22", "note": "赶路·引向小城" },
+    { "file": "nativity-03.jpg", "date": "12-23", "note": "卑微·门内暖光" },
+    { "file": "nativity-04.jpg", "date": "12-24", "note": "平安夜·光自天上" },
+    { "file": "nativity-05.jpg", "date": "12-25", "note": "圣诞·麦浪晨光" }
+  ]
+}

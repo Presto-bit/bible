@@ -2,6 +2,7 @@
 library;
 
 import 'config.dart';
+import 'daily_clock.dart';
 
 /// 与 `apps/web/public/daily-wallpapers/` 及 Web `daily_verse_wallpaper.ts` 一致。
 const dailyWallpaperFiles = [
@@ -38,18 +39,38 @@ const dailyWallpaperFiles = [
   'scenery-31.jpg',
 ];
 
+const nativityWallpaperFiles = [
+  'nativity-01.jpg',
+  'nativity-02.jpg',
+  'nativity-03.jpg',
+  'nativity-04.jpg',
+  'nativity-05.jpg',
+];
+
 /// 兼容旧引用。
 const illustrationFiles = dailyWallpaperFiles;
 
-String _wallpaperFile(int day) {
+String? _nativityWallpaperFile([DateTime? at]) {
+  final ymd = chinaTodayYmd(at);
+  final md = ymd.substring(5);
+  if (md.compareTo('12-21') < 0 || md.compareTo('12-25') > 0) return null;
+  final dom = int.parse(ymd.substring(8));
+  final idx = dom - 21;
+  if (idx < 0 || idx >= nativityWallpaperFiles.length) return null;
+  return nativityWallpaperFiles[idx];
+}
+
+String _wallpaperFile(int day, [DateTime? at]) {
+  final nativity = _nativityWallpaperFile(at);
+  if (nativity != null) return nativity;
   final d = day < 1 ? 1 : day;
   return dailyWallpaperFiles[(d - 1) % dailyWallpaperFiles.length];
 }
 
-/// 按每日经文 [day] 选取壁纸；走 Web 静态资源（非 API 主机）。
-String dailyVerseWallpaperUrl(int day) {
+/// 按每日经文 [day] 选取壁纸；北京历 12/21–12/25 为圣诞五日图。
+String dailyVerseWallpaperUrl(int day, [DateTime? at]) {
   final base = AppConfig.webBaseUrl.replaceAll(RegExp(r'/+$'), '');
-  return '$base/daily-wallpapers/${_wallpaperFile(day)}';
+  return '$base/daily-wallpapers/${_wallpaperFile(day, at)}';
 }
 
 /// 活动主卡 / 探索封面 coverUrl → 可展示 URL。
@@ -71,7 +92,8 @@ String? resolveCampaignCoverUrl(String? coverUrl) {
   if (path.contains('/daily-wallpapers/') || path.startsWith('/rail-scenes/')) {
     return '$base$path';
   }
-  if (RegExp(r'^scenery-\d+\.jpg$', caseSensitive: false).hasMatch(raw)) {
+  if (RegExp(r'^scenery-\d+\.jpg$', caseSensitive: false).hasMatch(raw) ||
+      RegExp(r'^nativity-\d+\.jpg$', caseSensitive: false).hasMatch(raw)) {
     return '$base/daily-wallpapers/$raw';
   }
   return '$base$path';

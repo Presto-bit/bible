@@ -1,7 +1,27 @@
 /** 每日经文壁纸：31 张风景图按 verse day 轮换（public/daily-wallpapers；SW 仅预缓存当天一张）。 */
 
 import { clientAssetUrl, clientWithBasePath, withBasePath } from './basePath';
-import { verseDayForDate } from './daily_clock';
+import { chinaTodayYmd, verseDayForDate } from './daily_clock';
+
+/** 北京历 12/21–12/25 圣诞 Hero 壁纸（与 `public/daily-wallpapers/nativity-*.jpg` 一致） */
+export const NATIVITY_WALLPAPER_FILES = [
+  'nativity-01.jpg',
+  'nativity-02.jpg',
+  'nativity-03.jpg',
+  'nativity-04.jpg',
+  'nativity-05.jpg',
+] as const;
+
+/** 按北京自然日返回圣诞壁纸文件名；非窗内返回 null。 */
+export function nativityWallpaperFileForChinaDate(at: Date = new Date()): string | null {
+  const ymd = chinaTodayYmd(at);
+  const md = ymd.slice(5);
+  if (md < '12-21' || md > '12-25') return null;
+  const dom = parseInt(ymd.slice(8), 10);
+  const idx = dom - 21;
+  if (idx < 0 || idx >= NATIVITY_WALLPAPER_FILES.length) return null;
+  return NATIVITY_WALLPAPER_FILES[idx];
+}
 
 /** 与 public/daily-wallpapers/ 文件名一致（源自 Unsplash，已打包离线使用） */
 export const DAILY_WALLPAPER_FILES = [
@@ -40,33 +60,40 @@ export const DAILY_WALLPAPER_FILES = [
 
 export type DailyVerseWallpaperVariant = 'card' | 'full';
 
-function wallpaperFile(day?: number): string {
+function sceneryWallpaperFile(day?: number): string {
   const d = Math.max(1, Math.floor(day ?? 1) || 1);
   return DAILY_WALLPAPER_FILES[(d - 1) % DAILY_WALLPAPER_FILES.length];
 }
 
-/** 按每日经文 day 选取风景壁纸，同一天全员一致。 */
+function resolveWallpaperFile(day?: number, at?: Date): string {
+  return nativityWallpaperFileForChinaDate(at) ?? sceneryWallpaperFile(day);
+}
+
+/** 按每日经文 day 选取风景壁纸；北京历 12/21–12/25 固定圣诞五日图。 */
 export function dailyVerseWallpaperUrl(
   day?: number,
   _variant: DailyVerseWallpaperVariant = 'card',
+  at?: Date,
 ): string {
-  return clientAssetUrl(`/daily-wallpapers/${wallpaperFile(day)}`);
+  return clientAssetUrl(`/daily-wallpapers/${resolveWallpaperFile(day, at)}`);
 }
 
 /** 首页 Hero / SW 预热用：优先 API day，否则按北京时间推算当天 verse day。 */
-export function dailyVerseWallpaperWarmUrl(day?: number): string {
-  const d = day ?? verseDayForDate(undefined, DAILY_WALLPAPER_FILES.length);
-  return dailyVerseWallpaperUrl(d);
+export function dailyVerseWallpaperWarmUrl(day?: number, at?: Date): string {
+  const nativity = nativityWallpaperFileForChinaDate(at);
+  if (nativity) return clientAssetUrl(`/daily-wallpapers/${nativity}`);
+  const d = day ?? verseDayForDate(at, DAILY_WALLPAPER_FILES.length);
+  return dailyVerseWallpaperUrl(d, 'card', at);
 }
 
 /** 相对路径（含 basePath），供 SW 比对是否为「今日」壁纸。 */
-export function dailyVerseWallpaperRelPath(day?: number): string {
-  return clientWithBasePath(`/daily-wallpapers/${wallpaperFile(day)}`);
+export function dailyVerseWallpaperRelPath(day?: number, at?: Date): string {
+  return clientWithBasePath(`/daily-wallpapers/${resolveWallpaperFile(day, at)}`);
 }
 
 /** SSR / OG 用相对站点路径（含 basePath） */
-export function dailyVerseWallpaperPath(day?: number): string {
-  return withBasePath(`/daily-wallpapers/${wallpaperFile(day)}`);
+export function dailyVerseWallpaperPath(day?: number, at?: Date): string {
+  return withBasePath(`/daily-wallpapers/${resolveWallpaperFile(day, at)}`);
 }
 
 /** 活动主卡/副卡可选的系统风景背景（存相对路径，不含 basePath） */
@@ -100,7 +127,7 @@ export function resolveCampaignCoverUrl(coverUrl?: string | null): string | null
   if (path.includes('/daily-wallpapers/') || path.startsWith('/rail-scenes/')) {
     return clientAssetUrl(path);
   }
-  if (/^scenery-\d+\.jpg$/i.test(raw)) {
+  if (/^scenery-\d+\.jpg$/i.test(raw) || /^nativity-\d+\.jpg$/i.test(raw)) {
     return clientAssetUrl(`/daily-wallpapers/${raw}`);
   }
   return clientAssetUrl(path);
@@ -135,6 +162,8 @@ export function normalizeCampaignCoverPath(coverUrl?: string | null): string {
   if (!raw) return '';
   const m = raw.match(/(?:\/)?daily-wallpapers\/(scenery-\d+\.jpg)/i);
   if (m) return `/daily-wallpapers/${m[1]}`;
-  if (/^scenery-\d+\.jpg$/i.test(raw)) return `/daily-wallpapers/${raw}`;
+  if (/^scenery-\d+\.jpg$/i.test(raw) || /^nativity-\d+\.jpg$/i.test(raw)) {
+    return `/daily-wallpapers/${raw}`;
+  }
   return raw;
 }

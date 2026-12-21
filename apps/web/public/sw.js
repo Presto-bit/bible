@@ -1,7 +1,7 @@
 // CACHE 名须在每次 web 发版时变化，否则 activate 不会清空旧 Cache Storage。
 // 生产镜像在 Dockerfile 内按 NEXT_PUBLIC_APP_VERSION 重写；本地可 scripts/bump_sw_cache.sh。
 // E10：推送处理见下方 push 段；静态资源列表见 SHELL / SHELL_WARM
-const CACHE = 'presto-bible-v49';
+const CACHE = 'presto-bible-v50';
 const IDENTITY_CACHE = 'presto-identity-v1';
 const IDENTITY_KEY = '/__presto_identity__';
 
@@ -170,7 +170,27 @@ function verseDayForNow(poolSize) {
   return ((yday - 1) % size) + 1;
 }
 
+const NATIVITY_WALLPAPER_FILES = [
+  'nativity-01.jpg',
+  'nativity-02.jpg',
+  'nativity-03.jpg',
+  'nativity-04.jpg',
+  'nativity-05.jpg',
+];
+
+/** 北京历 12/21–12/25 → 圣诞五日壁纸 */
+function nativityWallpaperRelPathForNow() {
+  const cn = new Date(Date.now() + CN_OFFSET_MS);
+  const month = cn.getUTCMonth() + 1;
+  const dom = cn.getUTCDate();
+  if (month !== 12 || dom < 21 || dom > 25) return null;
+  const file = NATIVITY_WALLPAPER_FILES[dom - 21];
+  return file ? `/daily-wallpapers/${file}` : null;
+}
+
 function dailyWallpaperRelPath(day) {
+  const nativity = nativityWallpaperRelPathForNow();
+  if (nativity) return nativity;
   const d = Math.max(1, Math.floor(day || 1) || 1);
   const idx = (d - 1) % DAILY_WALLPAPER_POOL;
   const file = `scenery-${String(idx + 1).padStart(2, '0')}.jpg`;
