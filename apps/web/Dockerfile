@@ -29,6 +29,9 @@ RUN set -eux; \
   SAFE="${SAFE:-dev}"; \
   sed -i "s|const CACHE = 'presto-bible-[^']*'|const CACHE = 'presto-bible-${SAFE}'|" public/sw.js; \
   grep -F "const CACHE = 'presto-bible-${SAFE}'" public/sw.js
+# 编译 Next 需要较大堆；勿复用运行时 WEB_NODE_OPTIONS=384（compose 仅作用于 web 容器，但若宿主 export 了 NODE_OPTIONS 会传入 build）
+ARG WEB_BUILD_NODE_OPTIONS=--max-old-space-size=3072
+ENV NODE_OPTIONS=$WEB_BUILD_NODE_OPTIONS
 RUN npm run build
 
 FROM ${NODE_BASE_IMAGE} AS runner

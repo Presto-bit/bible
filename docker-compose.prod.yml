@@ -111,6 +111,7 @@ services:
         NEXT_PUBLIC_API_BASE: ${NEXT_PUBLIC_API_BASE:-https://2sc.prestoai.cn}
         NEXT_PUBLIC_APP_VERSION: ${NEXT_PUBLIC_APP_VERSION:-dev}
         NEXT_PUBLIC_BASE_PATH: ${NEXT_PUBLIC_BASE_PATH:-}
+        WEB_BUILD_NODE_OPTIONS: ${WEB_BUILD_NODE_OPTIONS:---max-old-space-size=3072}
     container_name: bible-web
     restart: unless-stopped
     # 优先保活：堆上限 < mem_limit，爆堆自杀可重启，避免拖死整机
